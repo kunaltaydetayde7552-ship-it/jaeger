@@ -371,7 +371,12 @@ func validateQuery(p dbmodel.TraceQueryParameters) error {
 	if p.StartTimeMax.Before(p.StartTimeMin) {
 		return ErrStartTimeMinGreaterThanMax
 	}
-	if p.DurationMin != 0 && p.DurationMax != 0 && p.DurationMin > p.DurationMax {
+	// An unset maximum is represented by zero, but Elasticsearch duration
+	// queries use the historical 24-hour default in that case. Reject a
+	// minimum above the implicit maximum here so that validation cannot allow
+	// an inverted range to reach Elasticsearch.
+	if p.DurationMin != 0 && ((p.DurationMax != 0 && p.DurationMin > p.DurationMax) ||
+		(p.DurationMax == 0 && model.DurationAsMicroseconds(p.DurationMin) > defaultMaxDuration)) {
 		return ErrDurationMinGreaterThanMax
 	}
 	return nil

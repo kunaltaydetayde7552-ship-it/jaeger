@@ -1830,6 +1830,18 @@ func TestTraceQueryParameterValidation(t *testing.T) {
 	tqp.DurationMax = time.Minute
 	err = validateQuery(tqp)
 	require.EqualError(t, err, ErrDurationMinGreaterThanMax.Error())
+
+	// DurationMax == 0 uses the Elasticsearch query builder's implicit
+	// 24-hour maximum. A larger minimum must be rejected instead of producing
+	// an inverted range query.
+	tqp.DurationMin = 25 * time.Hour
+	tqp.DurationMax = 0
+	err = validateQuery(tqp)
+	require.EqualError(t, err, ErrDurationMinGreaterThanMax.Error())
+
+	tqp.DurationMin = 24 * time.Hour
+	err = validateQuery(tqp)
+	require.NoError(t, err)
 }
 
 func TestSpanReader_buildTraceIDAggregation(t *testing.T) {
